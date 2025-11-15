@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Password Strength Checker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #f2f4f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      background: #ffffff;
+      padding: 25px 30px;
+      border-radius: 10px;
+      width: 400px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    }
+
+    h2 {
+      margin-top: 0;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    p.subtitle {
+      text-align: center;
+      font-size: 13px;
+      color: #666;
+      margin-top: 0;
+      margin-bottom: 20px;
+    }
+
+    label {
+      font-weight: bold;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .input-group {
+      margin-bottom: 20px;
+    }
+
+    input[type="password"] {
+      width: 100%;
+      padding: 10px;
+      font-size: 14px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      outline: none;
+      transition: border 0.2s ease;
+    }
+
+    input[type="password"]:focus {
+      border-color: #4c8bf5;
+    }
+
+    .strength-wrapper {
+      margin-top: 10px;
+    }
+
+    .strength-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: #e0e0e0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .strength-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: red;
+      border-radius: inherit;
+      transition: width 0.3s ease, background 0.3s ease;
+    }
+
+    .strength-text {
+      margin-top: 6px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .criteria {
+      margin-top: 15px;
+      font-size: 13px;
+      color: #444;
+    }
+
+    .criteria ul {
+      padding-left: 18px;
+      margin: 6px 0;
+    }
+
+    .criteria li {
+      margin-bottom: 4px;
+    }
+
+    .criteria span.pass {
+      color: green;
+      font-weight: bold;
+    }
+
+    .criteria span.fail {
+      color: #c0392b;
+      font-weight: bold;
+    }
+
+    .hint {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #777;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Password Strength Checker</h2>
+    <p class="subtitle">
+      Type a password to see its strength in real time.
+    </p>
+
+    <div class="input-group">
+      <label for="password">Enter Password</label>
+      <input type="password" id="password" placeholder="Type your password..." />
+    </div>
+
+    <!-- Strength Bar -->
+    <div class="strength-wrapper">
+      <div class="strength-bar-bg">
+        <div id="strength-bar" class="strength-bar-fill"></div>
+      </div>
+      <div id="strength-text" class="strength-text">Strength: -</div>
+    </div>
+
+    <!-- Criteria Display -->
+    <div class="criteria">
+      <strong>Checked using Regular Expressions:</strong>
+      <ul>
+        <li>Lowercase letter <span id="lowercase-status" class="fail">✗</span></li>
+        <li>Uppercase letter <span id="uppercase-status" class="fail">✗</span></li>
+        <li>Number (0–9) <span id="number-status" class="fail">✗</span></li>
+        <li>Special character (! @ # $ % etc.) <span id="special-status" class="fail">✗</span></li>
+        <li>Minimum 8 characters <span id="length-status" class="fail">✗</span></li>
+      </ul>
+    </div>
+
+    <p class="hint">
+      Tip: Mix uppercase, lowercase, numbers and special characters to create a strong password.
+    </p>
+  </div>
+
+  <script>
+    const passwordInput = document.getElementById("password");
+    const strengthBar = document.getElementById("strength-bar");
+    const strengthText = document.getElementById("strength-text");
+
+    // Criteria status elements
+    const lcStatus = document.getElementById("lowercase-status");
+    const ucStatus = document.getElementById("uppercase-status");
+    const numStatus = document.getElementById("number-status");
+    const spStatus = document.getElementById("special-status");
+    const lenStatus = document.getElementById("length-status");
+
+    // Event listener for real-time checking
+    passwordInput.addEventListener("input", function () {
+      const pwd = passwordInput.value;
+      updatePasswordStrength(pwd);
+    });
+
+    function updatePasswordStrength(password) {
+      // Regular expressions
+      const hasLowercase = /[a-z]/.test(password);
+      const hasUppercase = /[A-Z]/.test(password);
+      const hasNumber = /\d/.test(password);
+      const hasSpecial = /[^A-Za-z0-9]/.test(password);
+      const hasMinLength = password.length >= 8;
+
+      // Update criteria status text (✓ or ✗)
+      setCriteriaStatus(lcStatus, hasLowercase);
+      setCriteriaStatus(ucStatus, hasUppercase);
+      setCriteriaStatus(numStatus, hasNumber);
+      setCriteriaStatus(spStatus, hasSpecial);
+      setCriteriaStatus(lenStatus, hasMinLength);
+
+      // Calculate score based on conditions satisfied
+      let score = 0;
+      if (hasLowercase) score++;
+      if (hasUppercase) score++;
+      if (hasNumber) score++;
+      if (hasSpecial) score++;
+      if (hasMinLength) score++;
+
+      // Map score to strength level
+      let strength = "";
+      let width = "0%";
+      let color = "red";
+
+      if (password.length === 0) {
+        strength = "Strength: -";
+        width = "0%";
+        color = "red";
+      } else if (score <= 2) {
+        strength = "Strength: Weak";
+        width = "25%";
+        color = "#e74c3c"; // red
+      } else if (score === 3) {
+        strength = "Strength: Fair";
+        width = "50%";
+        color = "#f39c12"; // orange
+      } else if (score === 4) {
+        strength = "Strength: Good";
+        width = "75%";
+        color = "#27ae60"; // green
+      } else if (score === 5) {
+        strength = "Strength: Strong";
+        width = "100%";
+        color = "#2ecc71"; // bright green
+      }
+
+      // Update UI
+      strengthBar.style.width = width;
+      strengthBar.style.backgroundColor = color;
+      strengthText.textContent = strength;
+    }
+
+    function setCriteriaStatus(element, conditionMet) {
+      if (conditionMet) {
+        element.textContent = "✓";
+        element.classList.remove("fail");
+        element.classList.add("pass");
+      } else {
+        element.textContent = "✗";
+        element.classList.remove("pass");
+        element.classList.add("fail");
+      }
+    }
+  </script>
+</body>
+</html>
